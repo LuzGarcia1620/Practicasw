@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service Worker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background-color: #f0f0f0;
+    }
+    .done {
+      color: green;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Service Worker</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>Estado</th>
+        <th>Timestamp</th>
+      </tr>
+    </thead>
+    <tbody id="log">
+      <tr><td>Instalando</td><td id="install"></td></tr>
+      <tr><td>Instalado/Activo</td><td id="installed"></td></tr>
+      <tr><td>Activado</td><td id="activated"></td></tr>
+      <tr><td>Ocioso</td><td id="idle"></td></tr>
+    </tbody>
+  </table>
+
+  <script>
+    // Función para formatear la fecha
+    function getTimestamp() {
+      const d = new Date();
+      return `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}:${String(d.getMilliseconds()).padStart(2,'0')}`;
+    }
+
+    // Guardar timestamp en localStorage para mantener el estado en reload
+    function setLog(id) {
+      const ts = getTimestamp();
+      document.getElementById(id).textContent = ts;
+      localStorage.setItem(id, ts);
+    }
+
+    // Restaurar log desde localStorage
+    ['install','installed','activated','idle'].forEach(id => {
+      const val = localStorage.getItem(id);
+      if(val) document.getElementById(id).textContent = val;
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js')
+      .then(reg => {
+        console.log('Service Worker registrado', reg);
+
+        // Estado de instalación
+        if(reg.installing) {
+          console.log('SW instalando...');
+          setLog('install');
+        }
+
+        reg.addEventListener('updatefound', () => {
+          console.log('SW updatefound');
+          setLog('install');
+        });
+
+        reg.onupdatefound = () => {
+          console.log('SW instalando...');
+          setLog('install');
+        };
+
+        if(reg.active) {
+          console.log('SW activo');
+          setLog('installed');
+        }
+      })
+      .catch(err => console.error('Error SW:', err));
+
+      navigator.serviceWorker.ready.then(sw => {
+        console.log('SW listo y activado');
+        setLog('activated');
+
+        // Simular estado ocioso después de 1s
+        setTimeout(() => setLog('idle'), 1000);
+      });
+    }
+  </script>
+</body>
+</html>
